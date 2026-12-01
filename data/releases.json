@@ -215,6 +215,22 @@
         ]
       },
       "source": "xBill App Store checklist, v1.7 (9): 531/531; tag v1.7-approved; App Store lookup 2026-09-27"
+    },
+    {
+      "app": "xbill",
+      "version": "1.8",
+      "build": 10,
+      "submitted": "2026-11-29",
+      "decided": "2026-11-30",
+      "outcome": "approved",
+      "guideline": null,
+      "tests": {
+        "count": 572,
+        "covers": [
+          "unit"
+        ]
+      },
+      "source": "App Store Connect + tag v1.8-approved; unit 572/572 on v1.8-b10 (834935b); xcresult 2026.11.30_21-10-47-unit-v1.8-b10.xcresult"
     }
   ]
 }
