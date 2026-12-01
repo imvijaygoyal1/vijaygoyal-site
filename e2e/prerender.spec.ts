@@ -1,4 +1,9 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { factLine, parseRecord } from "../src/lib/releases.ts";
+
+// Derived from the same record the page renders, so a release never leaves this check behind.
+const RECORD = parseRecord(JSON.parse(readFileSync(new URL("../data/releases.json", import.meta.url), "utf8")));
 
 test("an unknown address returns a real 404 with a way home", async ({ page }) => {
   const res = await page.goto("/no-such-page");
@@ -24,7 +29,7 @@ test("the page arrives as HTML: every section and fact is there with JavaScript 
   for (const id of ["opening", "work", "process", "toolkit", "about", "contact"]) {
     await expect(page.locator(`#${id}`)).toHaveCount(1);
   }
-  await expect(page.getByText("v1.7 live · 531 tests at release")).toBeVisible();
+  await expect(page.getByText(factLine(RECORD, "xbill"))).toBeVisible();
   await expect(page.getByRole("link", { name: "xBill on the App Store" })).toBeVisible();
   await expect(page.locator("#opening h1 .word").first()).toBeVisible();
   await context.close();
