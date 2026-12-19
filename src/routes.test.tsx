@@ -9,7 +9,7 @@ describe("the page list", () => {
     for (const r of ROUTES) {
       expect(r.title.length, r.path).toBeGreaterThan(10);
       expect(r.description.length, r.path).toBeGreaterThan(30);
-      expect(r.ogImage).toMatch(/^https:\/\/vijaygoyal\.org\/.+\.png$/);
+      expect(r.ogImage).toMatch(/^https:\/\/vijaygoyal\.org\/.+\.(png|jpg)$/);
     }
   });
 
@@ -41,7 +41,7 @@ describe("head tags", () => {
     expect(home).toContain(`<title>${HOME.title}</title>`);
     expect(home).toContain(`<meta name="description" content="${HOME.description}" />`);
     expect(home).toContain('<link rel="canonical" href="https://vijaygoyal.org/" />');
-    expect(home).toContain('<meta property="og:image" content="https://vijaygoyal.org/og-image.png" />');
+    expect(home).toContain('<meta property="og:image" content="https://vijaygoyal.org/og-image.jpg" />');
     expect(home).toContain('<meta property="og:image:width" content="1200" />');
     expect(home).toContain('<meta name="twitter:card" content="summary_large_image" />');
     expect(home).not.toContain("noindex");

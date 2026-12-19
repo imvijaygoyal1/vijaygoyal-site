@@ -159,6 +159,33 @@ test("every section keeps a rule even where nothing animates", async ({ page }) 
   for (const w of widths) expect(w).toBe("1px");
 });
 
+test("each product link is underlined in a shade that reads at 3:1 (WCAG 1.4.11)", async ({ page }) => {
+  // The xBill App Store link was underlined in the xBill hue, 2.93:1. Read the
+  // rendered colour, not the token text: a dropped data-accent or a later
+  // override would bring it back while every token test still passed.
+  await page.goto("/");
+  const colours = await page.evaluate(() =>
+    Object.fromEntries(
+      ["xbill", "shady-spade"].map((id) => [
+        id,
+        getComputedStyle(document.querySelector(`#${id} a.action`)!).borderBottomColor,
+      ]),
+    ),
+  );
+  expect(colours).toEqual({ xbill: "rgb(143, 124, 245)", "shady-spade": "rgb(184, 144, 44)" });
+});
+
+test("emphasis is upright and carried by weight, never a faked italic", async ({ page }) => {
+  await page.goto("/");
+  const em = await page.locator(".stage em").first().evaluate((el) => {
+    const c = getComputedStyle(el);
+    return { style: c.fontStyle, weight: c.fontWeight, synthesis: getComputedStyle(document.body).fontSynthesis };
+  });
+  expect(em.style).toBe("normal");
+  expect(Number(em.weight)).toBeGreaterThanOrEqual(600);
+  expect(em.synthesis).toBe("none");
+});
+
 test("content arrives on scroll, and is fully visible once passed", async ({ page }) => {
   await page.goto("/");
   // The script marks the root only while it is actually driving the arrivals.

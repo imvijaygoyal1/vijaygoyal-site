@@ -117,3 +117,50 @@ describe("every text token is readable on the ground", () => {
     expect(contrast(hex("--accent-xbill"), hex("--ground"))).toBeLessThan(4.5);
   });
 });
+
+/** Resolves a token to a hex inside a scope block, following one var() hop. */
+function resolveIn(block: string, name: string): string {
+  const m = block.match(new RegExp(`${name}:\\s*([^;]+);`));
+  if (!m) throw new Error(`${name} is not declared in this block`);
+  const value = m[1]!.trim();
+  const ref = value.match(/^var\((--[\w-]+)\)$/);
+  return ref ? hex(ref[1]!) : value;
+}
+
+function scope(selector: string): string {
+  const start = tokens.indexOf(`${selector} {`);
+  if (start < 0) throw new Error(`${selector} is not in tokens.css`);
+  return tokens.slice(start, tokens.indexOf("}", start));
+}
+
+describe("every underline is visible on the ground (WCAG 1.4.11, 3:1)", () => {
+  // The xBill App Store link underline was the xBill hue, 2.93:1.
+  for (const selector of [":root", '[data-accent="xbill"]', '[data-accent="spade"]']) {
+    it(`--accent-line in ${selector} is at least 3:1`, () => {
+      expect(contrast(resolveIn(scope(selector), "--accent-line"), hex("--ground"))).toBeGreaterThanOrEqual(3);
+    });
+  }
+
+  it("the action link draws its underline in --accent-line, not the raw hue", () => {
+    const action = declarations.slice(declarations.indexOf(".action {"));
+    expect(action.slice(0, action.indexOf("}"))).toContain("border-bottom: 2px solid var(--accent-line)");
+  });
+
+  it("the check itself can fail: the xBill hue as a line is under 3:1", () => {
+    expect(contrast(hex("--accent-xbill"), hex("--ground"))).toBeLessThan(3);
+  });
+});
+
+describe("no type is faked by the browser", () => {
+  it("turns off weight and style synthesis, since only upright Inter ships", () => {
+    expect(declarations).toMatch(/font-synthesis:\s*none/);
+    expect(consumer).not.toMatch(/font-style:\s*italic/);
+  });
+
+  it("carries emphasis by weight, upright", () => {
+    const em = declarations.slice(declarations.indexOf("\nem {"));
+    const rule = em.slice(0, em.indexOf("}"));
+    expect(rule).toContain("font-style: normal");
+    expect(rule).toContain("font-weight:");
+  });
+});

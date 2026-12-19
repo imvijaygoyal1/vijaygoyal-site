@@ -4,8 +4,9 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { App } from "../App";
 import { LINKS } from "../lib/links";
-import { ICON_SIZE, PRODUCTS, RELEASES, SCREEN_H, SCREEN_W, STAGES, TOOLKIT } from "./content";
+import { ICON_SIZE, PRODUCTS, RELEASES, SCENE, SCREEN_H, SCREEN_W, STAGES, TOOLKIT } from "./content";
 import { factLine, history, liveRelease, releaseRows, shippedLine } from "../lib/releases";
+import { HOME, headTags } from "../routes";
 
 const content = readFileSync(resolve(process.cwd(), "docs/CONTENT.md"), "utf8");
 const html = readFileSync(resolve(process.cwd(), "index.html"), "utf8");
@@ -124,6 +125,47 @@ describe("the page", () => {
       const id = a.getAttribute("href")!.slice(1);
       expect(container.querySelector(`#${id}`), `#${id}`).not.toBeNull();
     }
+  });
+
+  it("never calls the apps iOS apps, in the copy or the head (Apple marketing guidelines)", () => {
+    const { container } = render(<App />);
+    // Any "iOS … app(s)/product(s)/application" within a few words.
+    const IOS_APP = /\bios\b[^.]{0,20}\b(app|apps|application|product)s?\b/i;
+    const card = readFileSync(resolve(process.cwd(), "scripts/og/card.html"), "utf8");
+    for (const text of [container.textContent!, headTags(HOME), card, ...SCENE.beats]) {
+      expect(text).not.toMatch(IOS_APP);
+    }
+    expect(shippedLine(RELEASES)).toMatch(/^Two iPhone apps, one with Apple Watch, on the App Store\./);
+  });
+
+  it("sets no Apple product name in an uppercase label (Apple marketing guidelines)", () => {
+    // Apple: never set its product names in all capitals. Every rule in
+    // styles.css that uppercases text, applied to the rendered page.
+    const css = readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const selectors = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter((m) => /text-transform:\s*uppercase/.test(m[2]!))
+      .flatMap((m) => m[1]!.split(",").map((sel) => sel.trim()));
+    expect(selectors.length).toBeGreaterThan(3);
+    const { container } = render(<App />);
+    let checked = 0;
+    for (const sel of selectors) {
+      for (const el of container.querySelectorAll(sel)) {
+        checked++;
+        expect(el.textContent, sel).not.toMatch(/iPhone|iPad|Apple Watch|Mac\b|App Store/i);
+      }
+    }
+    expect(checked).toBeGreaterThan(3);
+    // The scene's beat label is uppercase and swapped at run time, so only the
+    // first beat is in the render: check every beat it can show.
+    for (const beat of SCENE.beats) expect(beat).not.toMatch(/iPhone|iPad|Apple Watch|Mac\b|App Store/i);
+  });
+
+  it("puts the same count of apps on the share card as in the share description", () => {
+    const card = readFileSync(resolve(process.cwd(), "scripts/og/card.html"), "utf8");
+    const phrase = "Two iPhone apps, one with Apple Watch";
+    expect(HOME.ogDescription).toContain(phrase);
+    expect(card).toContain(phrase);
+    expect(shippedLine(RELEASES)).toContain(phrase);
   });
 
   it("describes nobody as an iOS developer", () => {

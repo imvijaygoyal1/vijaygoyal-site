@@ -119,7 +119,7 @@ describe("page facts", () => {
       sub({ app: "b", version: "1.7" }),
     ]);
     expect(shippedLine(r)).toBe(
-      "Two iOS apps on the App Store. Alpha: 2 releases, all approved first time. Beta: 3 submissions since v1.5, 2 approved first time.",
+      "Two iPhone apps, one with Apple Watch, on the App Store. Alpha: 2 releases, all approved first time. Beta: 3 submissions since v1.5, 2 approved first time.",
     );
   });
 

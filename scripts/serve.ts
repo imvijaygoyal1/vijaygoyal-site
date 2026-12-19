@@ -12,6 +12,7 @@ const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css",
   ".webp": "image/webp", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2",
   ".xml": "application/xml", ".txt": "text/plain", ".json": "application/json",
+  ".jpg": "image/jpeg", ".webmanifest": "application/manifest+json",
 };
 const isFile = (p: string) => existsSync(p) && statSync(p).isFile();
 

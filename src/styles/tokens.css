@@ -32,6 +32,10 @@
   --accent: #c33a24;
   --accent-rgb: 195 58 36;
   --accent-text: #ec5a3f;
+  /* An underline or other UI mark: must reach 3:1 on the ground (WCAG
+     1.4.11). The red hue does (3.70:1); the xBill hue does not (2.93:1), so
+     a product scope points this at a shade that does. */
+  --accent-line: var(--accent);
   --accent-xbill: #5b3fd6;
   --xbill-rgb: 91 63 214;
   --accent-xbill-text: #8f7cf5;
@@ -112,12 +116,14 @@
   --accent: var(--accent-xbill);
   --accent-rgb: var(--xbill-rgb);
   --accent-text: var(--accent-xbill-text);
+  --accent-line: var(--accent-xbill-text);
 }
 
 [data-accent="spade"] {
   --accent: var(--accent-spade);
   --accent-rgb: var(--spade-rgb);
   --accent-text: var(--accent-spade);
+  --accent-line: var(--accent-spade);
 }
 
 @media (prefers-reduced-motion: reduce) {

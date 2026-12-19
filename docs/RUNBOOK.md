@@ -16,8 +16,15 @@ asked for, and approved from a working prototype.
 - `src/sections/content.ts` — every word and destination on the page, sourced
   from `docs/CONTENT.md` (AD-15). Components lay out; they do not carry copy.
 - `src/sections/Page.tsx` — the whole page, rendered in one pass.
-- `src/styles/tokens.css` — the light "paper and ink" system (AD-23), with two
-  rule weights, one editorial accent and a hue per product.
+- `src/styles/tokens.css` — the dark "night" key (AD-25; it replaced the light
+  "paper and ink" system of AD-23 on 2026-09-26), with two rule weights, one
+  editorial accent and a hue plus a text shade per product. Underlines take
+  `--accent-line`, which every scope keeps at 3:1 or better (WCAG 1.4.11).
+- Only upright Inter ships and `font-synthesis` is off: emphasis is weight,
+  never a faked italic.
+- Icons: `public/favicon.svg` is the source; `node scripts/icons/render.mjs`
+  renders the apple-touch-icon and the manifest icons from it. The share card
+  is `public/og-image.jpg`, rendered by `node scripts/og/render.mjs`.
 - Inter is **self-hosted and subset to latin** (`public/fonts/`), preloaded in
   `index.html`. Do not swap it for a third-party font request.
 

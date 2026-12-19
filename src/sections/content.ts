@@ -69,7 +69,7 @@ export const OPENING = {
   rows: [
     {
       label: "What I do",
-      copy: "Product manager and independent app builder. I design, build and ship my own iOS apps, end to end.",
+      copy: "Product manager and independent app builder. I design, build and ship my own apps for iPhone and Apple Watch, end to end.",
     },
     {
       label: "Shipped",

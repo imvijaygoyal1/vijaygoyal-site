@@ -151,7 +151,7 @@ export function shippedLine(record: ReleaseRecord): string {
       ? `${name}: ${h.length} submissions${since}, ${firstPass} approved first time.`
       : `${name}: ${h.length} releases${since}, all approved first time.`;
   });
-  return `${COUNT_WORDS[keys.length] ?? keys.length} iOS apps on the App Store. ${parts.join(" ")}`;
+  return `${COUNT_WORDS[keys.length] ?? keys.length} iPhone apps, one with Apple Watch, on the App Store. ${parts.join(" ")}`;
 }
 
 export function formatDate(iso: string): string {

@@ -46,7 +46,9 @@ body {
   font-family: var(--family-body);
   font-size: var(--font-body);
   line-height: var(--leading-body);
-  font-synthesis-weight: none;
+  /* Only upright Inter is shipped: never let the browser fake a weight or
+     an italic from it. Emphasis is carried by weight instead (em, below). */
+  font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -111,7 +113,7 @@ a {
   display: inline-block;
   font-weight: var(--weight-semibold);
   text-decoration: none;
-  border-bottom: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent-line);
   padding-bottom: 2px;
 }
 
@@ -591,6 +593,14 @@ a {
   max-width: 30ch;
   font-size: var(--font-small);
   color: var(--ink-muted);
+}
+
+/* No italic face is shipped and synthesis is off, so emphasis is weight and
+   full ink rather than a slant the browser would have to fake. */
+em {
+  font-style: normal;
+  font-weight: var(--weight-semibold);
+  color: var(--ink);
 }
 
 .toolkit {

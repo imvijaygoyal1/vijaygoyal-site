@@ -123,16 +123,17 @@ framing. Recorded as a product call, not an architectural one.
 ```
 title        Vijay Goyal — product thinker and independent app builder
 description  Vijay Goyal is a product manager and independent app builder who
-             designs, builds and ships his own iOS products, including xBill
-             and The Shady Spade.
+             designs, builds and ships his own apps for iPhone and Apple
+             Watch, including xBill and The Shady Spade.
 og:title     Vijay Goyal — I turn ideas into products
-og:desc      Product manager and independent app builder. Two shipped iOS
-             apps, designed and built end to end.
+og:desc      Product manager and independent app builder. Two iPhone apps,
+             one with Apple Watch, designed and built end to end.
 ```
 
 Per-route metadata is emitted by the prerender step from one source
-(`AD-24`). The current OG image is 768×1670 — portrait, wrong for social
-previews. It needs replacing at roughly 1200×630.
+(`AD-24`). The share card is `public/og-image.jpg`, 1200×630, rendered from
+`scripts/og/card.html` by `node scripts/og/render.mjs` — re-render it after
+changing the card's words, and keep it under 150 kB (a test holds both).
 
 ---
 
@@ -143,7 +144,7 @@ previews. It needs replacing at roughly 1200×630.
 > # I turn ideas into products.
 >
 > Product manager and independent app builder. I design, build and ship my
-> own iOS apps, end to end.
+> own apps for iPhone and Apple Watch, end to end.
 
 Eyebrow: `Vijay Goyal` — *added in Phase 5: the heading is a positioning line,
 so without it the first screen never says whose site this is.*
@@ -154,6 +155,13 @@ Primary action: **View my work** · Secondary: **Get in touch**
 experiences from concept to launch" is the register §6 rules out. "I design,
 build and ship my own iOS apps, end to end" says the same thing with evidence
 behind it.*
+
+*2026-12-19 (owner's choice): "iOS apps" became "apps for iPhone and Apple
+Watch" where the line describes the whole body of work (this hero, the meta
+description), and "Two iPhone apps, one with Apple Watch" where it counts the
+apps (the Shipped row, og:desc, the share card): only The Shady Spade has a
+Watch app. Apple's marketing guidelines ask developers not to call their apps
+"iOS" apps.*
 
 ### 02 · xBill
 
@@ -247,6 +255,10 @@ Verified from the two repositories; nothing aspirational.
 
 - **Product** — discovery, scoping, release planning, App Store submission
 - **Design** — SwiftUI, design systems, iOS and watchOS interface design
+
+*"iOS and watchOS" stays here on purpose (2026-12-19): this line lists
+engineering skills, not a product. Apple's "don't say iOS" guideline is about
+marketing the apps, which the hero, Shipped row and share card now follow.*
 - **Build** — Swift, SwiftUI, Xcode, XCTest, Supabase, Postgres, Firebase, WatchConnectivity, Git
 - **AI** — Claude and Codex as working tools: implementation, code review, and audits with the findings written down
 
