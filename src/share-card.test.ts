@@ -24,8 +24,8 @@ describe("the share card", () => {
   it("is a 1200x630 landscape JPEG, the shape link previews expect", () => {
     // The previous one was a 768x1670 portrait of one app's title screen:
     // previews cropped it to a sliver of the Shady Spade.
-    expect(meta("og:image")).toBe("https://vijaygoyal.org/og-image.jpg");
-    expect(meta("twitter:image")).toBe("https://vijaygoyal.org/og-image.jpg");
+    expect(meta("og:image")).toBe("https://vijaygoyal.org/og-image.jpg?v=b8cbfff6");
+    expect(meta("twitter:image")).toBe("https://vijaygoyal.org/og-image.jpg?v=b8cbfff6");
     expect(meta("og:image:width")).toBe("1200");
     expect(meta("og:image:height")).toBe("630");
     const file = resolve(process.cwd(), "public/og-image.jpg");
@@ -39,6 +39,8 @@ describe("the share card", () => {
   });
 
   it("describes itself for anyone who cannot see it", () => {
+    expect(meta("twitter:image:alt")).toBe(meta("og:image:alt"));
+    expect(meta("og:image:alt")).not.toMatch(/lotus/i);
     expect(meta("og:image:alt")).toMatch(/xBill.*Shady Spade|Shady Spade.*xBill/);
   });
 

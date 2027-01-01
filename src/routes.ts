@@ -28,8 +28,8 @@ export const HOME: Route = {
     "Vijay Goyal is a product manager and independent app builder who designs, builds and ships his own apps for iPhone and Apple Watch, including xBill and The Shady Spade.",
   ogTitle: "Vijay Goyal — I turn ideas into products",
   ogDescription: "Product manager and independent app builder. Two iPhone apps, one with Apple Watch, designed and built end to end.",
-  ogImage: `${SITE}/og-image.jpg`,
-  ogImageAlt: "Vijay Goyal, I turn ideas into products: real screens from xBill and The Shady Spade over a drawn lotus",
+  ogImage: `${SITE}/og-image.jpg?v=b8cbfff6`,
+  ogImageAlt: "Vijay Goyal: I turn ideas into products. Two phones show an xBill receipt and a hand of cards in The Shady Spade.",
   indexable: true,
   component: Page,
 };
@@ -40,7 +40,7 @@ export const NOT_FOUND: Route = {
   description: "This page doesn't exist. The address may be mistyped, or the page may have moved.",
   ogTitle: "Page not found — Vijay Goyal",
   ogDescription: "This page doesn't exist.",
-  ogImage: `${SITE}/og-image.jpg`,
+  ogImage: `${SITE}/og-image.jpg?v=b8cbfff6`,
   ogImageAlt: HOME.ogImageAlt,
   indexable: false,
   component: NotFound,
@@ -88,6 +88,7 @@ export function headTags(r: Route): string {
     `<meta name="twitter:title" content="${esc(r.ogTitle)}" />`,
     `<meta name="twitter:description" content="${esc(r.ogDescription)}" />`,
     `<meta name="twitter:image" content="${r.ogImage}" />`,
+    `<meta name="twitter:image:alt" content="${esc(r.ogImageAlt)}" />`,
   ]
     .filter(Boolean)
     .join("\n    ");

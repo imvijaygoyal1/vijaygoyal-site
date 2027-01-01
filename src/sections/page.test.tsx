@@ -164,7 +164,13 @@ describe("the page", () => {
     const card = readFileSync(resolve(process.cwd(), "scripts/og/card.html"), "utf8");
     const phrase = "Two iPhone apps, one with Apple Watch";
     expect(HOME.ogDescription).toContain(phrase);
-    expect(card).toContain(phrase);
+    const preview = new DOMParser().parseFromString(card, "text/html");
+    const phones = preview.querySelectorAll(".phone .screen img");
+    expect(phones).toHaveLength(PRODUCTS.length);
+    expect(phones).toHaveLength(2);
+    for (const product of PRODUCTS) {
+      expect(preview.querySelectorAll(`.phone img[src$="${product.accent}-screen.webp"]`)).toHaveLength(1);
+    }
     expect(shippedLine(RELEASES)).toContain(phrase);
   });
 
