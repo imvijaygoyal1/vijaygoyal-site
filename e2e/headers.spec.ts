@@ -1,3 +1,4 @@
+import { scrubTo } from "./showcase";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
@@ -5,7 +6,7 @@ import { expect, test } from "@playwright/test";
 /*
  * `vite preview` does not apply public/_headers; Cloudflare does. So the
  * policy is read from the file and attached to every response here, and the
- * page is driven through the night scene while the browser reports anything
+ * page is driven through the product chapters while the browser reports anything
  * the policy blocks. A policy that is too strict fails here, not in production.
  */
 const text = readFileSync(resolve(process.cwd(), "public/_headers"), "utf8");
@@ -26,16 +27,11 @@ test("the whole page runs under its own Content-Security-Policy, with nothing bl
   });
 
   await page.goto("/");
-  // Through the scene, so the canvas, the captures and the icons all load.
-  await page.locator("[data-night]").evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    const pin = el.querySelector(".night-pin") as HTMLElement;
-    window.scrollBy(0, r.top + (r.height - pin.clientHeight) * 0.42);
-  });
-  await expect(page.locator("[data-night]")).toHaveAttribute("data-running", "true");
-  await expect
-    .poll(() => page.locator('[data-icon="xbill"]').evaluate((i: HTMLImageElement) => i.naturalWidth))
-    .toBeGreaterThan(0);
+  await expect(page.locator("html")).toHaveClass(/motion-ready/);
+  for (const n of [1,2,3,4,5,6,7]) await scrubTo(page,n);
+  await expect.poll(()=>page.locator(".phone img, .icons img").evaluateAll(imgs=>
+    imgs.filter(el=>(el as HTMLImageElement).naturalWidth>0).length
+  )).toBe(4);
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await page.waitForTimeout(500);

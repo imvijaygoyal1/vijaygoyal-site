@@ -1,3 +1,4 @@
+import { openShowcase, scrubTo, unoccluded } from "./showcase";
 import { expect, test } from "@playwright/test";
 
 const SECTIONS = ["opening", "work", "process", "toolkit", "about", "contact"];
@@ -5,7 +6,7 @@ const SECTIONS = ["opening", "work", "process", "toolkit", "about", "contact"];
 test("renders the page with every section, in order", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("I turn ideas into products.");
-  const ids = await page.locator("main > section").evaluateAll((els) => els.map((e) => e.id));
+  const ids = await page.locator("main :is(#opening,#work,#process,#toolkit,#about,#contact)").evaluateAll((els) => els.map((e) => e.id));
   expect(ids).toEqual(SECTIONS);
 });
 
@@ -35,15 +36,16 @@ test("keyboard users can skip to the introduction, then reach the work", async (
 
 test("shows both products with their screenshots and store links", async ({ page }) => {
   await page.goto("/");
-  for (const [id, accent, name] of [
-    ["xbill", "xbill", "xBill on the App Store"],
-    ["shady-spade", "spade", "The Shady Spade on the App Store"],
+  for (const [chapter, id, accent, name] of [
+    [2, "xbill", "xbill", "xBill on the App Store"],
+    [5, "spade", "spade", "The Shady Spade on the App Store"],
   ] as const) {
+    await scrubTo(page, chapter);
     await expect(page.locator(`#${id}`).getByRole("link", { name })).toBeVisible();
     const shot = page.locator(`[data-device="${accent}"] img`);
     // Loaded, not merely present: a broken path would decode to nothing. The
     // captures are lazy, so reach them the way a visitor does.
-    await shot.scrollIntoViewIfNeeded();
+    await expect(shot).toBeInViewport();
     await expect
       .poll(async () => shot.evaluate((img: HTMLImageElement) => img.naturalWidth), { timeout: 10_000 })
       .toBeGreaterThan(100);
@@ -59,19 +61,14 @@ test("the typeface is self-hosted and actually applied", async ({ page }) => {
   expect(loaded).toContain("Inter");
 });
 
-test("ships no 3D engine: one 2D canvas and no WebGL", async ({ page }) => {
-  const requests: string[] = [];
-  page.on("request", (r) => requests.push(r.url()));
-  await page.goto("/");
-  await page.waitForLoadState("networkidle");
-  expect(requests.filter((u) => /three|Stage-/.test(u))).toEqual([]);
-  await expect(page.locator("canvas")).toHaveCount(1);
-  const webgl = await page.evaluate(() => {
-    const c = document.querySelector("canvas")!;
-    // A canvas already bound to "2d" returns null for any other context.
-    return c.getContext("webgl") !== null || c.getContext("webgl2") !== null;
-  });
-  expect(webgl).toBe(false);
+test("the phone stage uses CSS, without a canvas or a WebGL runtime", async ({page}) => {
+  const requests:string[]=[];
+  page.on("request",r=>requests.push(r.url()));
+  await openShowcase(page);
+  await scrubTo(page,4);
+  expect(requests.filter(u=>/three|Stage-/.test(u))).toEqual([]);
+  await expect(page.locator("canvas")).toHaveCount(0);
+  await expect(page.locator(".phone:visible")).toHaveCount(2);
 });
 
 test("footer and contact links point at the sourced destinations", async ({ page }) => {
@@ -86,142 +83,38 @@ test("footer and contact links point at the sourced destinations", async ({ page
   );
 });
 
-test("the opening lifts in once, then rests fully visible", async ({ page }) => {
-  await page.goto("/");
-  // The rows rise with CSS at load...
-  const running = await page.evaluate(() =>
-    document.getAnimations().filter((a) => a.playState === "running").length,
-  );
-  expect(running).toBeGreaterThan(0);
-  // ...and finish, with nothing left displaced or faded.
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter((a) => a.timeline instanceof DocumentTimeline)
-        .map((a) => a.finished.catch(() => {})),
-    ),
-  );
-  const rest = await page.locator("#opening h1 .line, #opening .row").evaluateAll((els) =>
-    els.map((el) => {
-      const s = getComputedStyle(el);
-      return { opacity: s.opacity, transform: s.transform };
-    }),
-  );
-  expect(rest.length).toBeGreaterThan(2);
-  for (const r of rest) {
-    expect(Number(r.opacity)).toBe(1);
-    expect(r.transform === "none" || r.transform === "matrix(1, 0, 0, 1, 0, 0)").toBe(true);
+test("type, section rules and both demo shortcuts remain visible at rest", async ({page})=>{
+  await openShowcase(page);
+  await expect(page.locator(".first")).toHaveCSS("opacity","1");
+  await expect(page.locator(".shortcuts a:visible")).toHaveCount(2);
+  await expect(page.locator(".word span")).toHaveCount(2);
+  for(const sel of ["#process","#toolkit","#about","#contact"])
+    expect(await page.locator(sel).evaluate(el=>parseFloat(getComputedStyle(el).borderTopWidth))).toBeGreaterThan(0);
+  const emphasis = await page.locator("h1").evaluate(el=>{
+    const s=getComputedStyle(el);
+    return {style:s.fontStyle,weight:Number(s.fontWeight)};
+  });
+  expect(emphasis.style).toBe("normal");
+  expect(emphasis.weight).toBeGreaterThanOrEqual(600);
+});
+
+test("both closeups have a plainly marked, reachable store link",async ({page})=>{
+  await openShowcase(page);
+  for(const n of [3,6]){
+    await scrubTo(page,n);
+    const link=page.locator(".cut:visible .after-demo");
+    await unoccluded(link);
+    await expect(link).toHaveCSS("text-decoration-line","underline");
+    await expect(link).toHaveCSS("color","rgb(255, 255, 255)");
+    await expect(link).toHaveAttribute("href",/^https:\/\/apps\.apple\.com\//);
   }
 });
 
-test("the headline arrives word by word with anime.js, then rests exactly in place", async ({ page }) => {
-  await page.goto("/");
-  const words = page.locator("#opening h1 .word");
-  await expect(words).toHaveCount(5);
-  // anime.js drives inline styles, not CSS animations: proof it ran is the
-  // transform it leaves on every word.
-  await expect
-    .poll(() => words.evaluateAll((els) => els.every((el) => /translate/.test(el.style.transform))))
-    .toBe(true);
-  // And every word comes to rest fully visible and exactly on its line.
-  await expect
-    .poll(
-      () =>
-        words.evaluateAll((els) =>
-          els.every((el) => {
-            const s = getComputedStyle(el);
-            return Number(s.opacity) === 1 && (s.transform === "none" || s.transform === "matrix(1, 0, 0, 1, 0, 0)");
-          }),
-        ),
-      { timeout: 4000 },
-    )
-    .toBe(true);
-});
-
-test("section rules are drawn once their section has been passed", async ({ page }) => {
-  await page.goto("/");
-  await page.locator("#toolkit").scrollIntoViewIfNeeded();
-  await page.waitForTimeout(600);
-  const drawn = await page.locator("#work .section-head").evaluate((el) => {
-    const t = getComputedStyle(el, "::after").transform;
-    return t === "none" ? 1 : Number(t.replace(/matrix\(([^,]+),.*/, "$1"));
-  });
-  expect(drawn).toBeCloseTo(1, 2);
-});
-
-test("every section keeps a rule even where nothing animates", async ({ page }) => {
-  await page.goto("/");
-  const widths = await page.locator(".section-head").evaluateAll((els) =>
-    els.map((el) => getComputedStyle(el).borderBottomWidth),
-  );
-  expect(widths.length).toBeGreaterThan(2);
-  for (const w of widths) expect(w).toBe("1px");
-});
-
-test("each product link is underlined in a shade that reads at 3:1 (WCAG 1.4.11)", async ({ page }) => {
-  // The xBill App Store link was underlined in the xBill hue, 2.93:1. Read the
-  // rendered colour, not the token text: a dropped data-accent or a later
-  // override would bring it back while every token test still passed.
-  await page.goto("/");
-  const colours = await page.evaluate(() =>
-    Object.fromEntries(
-      ["xbill", "shady-spade"].map((id) => [
-        id,
-        getComputedStyle(document.querySelector(`#${id} a.action`)!).borderBottomColor,
-      ]),
-    ),
-  );
-  expect(colours).toEqual({ xbill: "rgb(143, 124, 245)", "shady-spade": "rgb(184, 144, 44)" });
-});
-
-test("emphasis is upright and carried by weight, never a faked italic", async ({ page }) => {
-  await page.goto("/");
-  const em = await page.locator(".stage em").first().evaluate((el) => {
-    const c = getComputedStyle(el);
-    return { style: c.fontStyle, weight: c.fontWeight, synthesis: getComputedStyle(document.body).fontSynthesis };
-  });
-  expect(em.style).toBe("normal");
-  expect(Number(em.weight)).toBeGreaterThanOrEqual(600);
-  expect(em.synthesis).toBe("none");
-});
-
-test("content arrives on scroll, and is fully visible once passed", async ({ page }) => {
-  await page.goto("/");
-  // The script marks the root only while it is actually driving the arrivals.
-  await expect(page.locator("html")).toHaveClass(/js-reveal/);
-
-  // Something far down the page has not arrived yet, so it is held back.
-  // Polled, not read once: the held-back state is a transition from the
-  // finished state, and a single read in the frame .js-reveal lands still sees
-  // opacity 1. That race failed ~3 in 10 runs in WebKit, and in Chromium once
-  // the night scene moved into a layout effect.
-  const pendingEl = page.locator("#about [data-reveal]").first();
-  expect(await pendingEl.evaluate((el) => el.classList.contains("is-in"))).toBe(false);
-  await expect
-    .poll(() => pendingEl.evaluate((el) => Number(getComputedStyle(el).opacity)))
-    .toBeLessThan(1);
-
-  // Scrolled to, it arrives...
-  await page.locator("#about").scrollIntoViewIfNeeded();
-  await expect
-    .poll(async () => page.locator("#about [data-reveal]").first().evaluate((el) => Number(getComputedStyle(el).opacity)))
-    .toBe(1);
-
-  // ...and after the whole page has been passed, nothing anywhere is left
-  // faded, displaced or clipped. This is the failure this site shipped once.
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await page.waitForTimeout(900);
-  const rest = await page.locator("[data-reveal]").evaluateAll((els) =>
-    els.map((el) => {
-      const s = getComputedStyle(el);
-      return { opacity: Number(s.opacity), transform: s.transform, clip: s.clipPath };
-    }),
-  );
-  expect(rest.length).toBeGreaterThan(10);
-  for (const r of rest) {
-    expect(r.opacity).toBe(1);
-    expect(r.transform === "none" || r.transform === "matrix(1, 0, 0, 1, 0, 0)").toBe(true);
-    expect(r.clip === "none" || r.clip === "inset(0%)" || r.clip === "inset(0px)").toBe(true);
-  }
+test("all product decisions and the toolkit follow the scroll sequence",async ({page})=>{
+  await openShowcase(page);
+  await page.getByRole("link",{name:"About",exact:true}).click();
+  await expect(page.locator("#about")).toBeInViewport();
+  await expect(page.locator(".decisions h3:visible")).toHaveCount(2);
+  await expect(page.locator(".toolkit dt:visible")).toHaveCount(4);
+  await expect(page.locator('footer a[href="#home"]')).toBeVisible();
 });

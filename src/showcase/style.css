@@ -51,11 +51,13 @@ h1{font-size:min(10.55vw,15svh,181px);line-height:.92;letter-spacing:-.078em;fon
 .icons a+a{box-shadow:0 0 55px #1fd68354}
 .icons img{width:100%;display:block;border-radius:inherit;filter:saturate(1.4) brightness(1.1)}
 .icons a:after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(140deg,#ffffff36,transparent 48%);box-shadow:inset 0 1px 2px #ffffffaf,inset 0 0 0 1px #ffffff32}
-.phone{aspect-ratio: .482;container-type:inline-size;transform-style:preserve-3d;border-radius:16.6% / 8%;background:linear-gradient(119deg,#333 0%,#e9e9fa 6%,#777682 9%,#20202a 17%,#fff 24%,#60606e 26%,#292930 51%,#aaa9b3 76%,#171719 92%,#aaa9ba 100%);box-shadow:0 -1px 1px #fffa,0 21px 45px #000b,0 0 0 1px #151519}
+/* The 768 × 1670 screen takes 93.3% of the frame width.
+   Add the same 3.35% bezel on top and bottom without stretching the photo. */
+.phone{aspect-ratio:768 / 1609.566;container-type:inline-size;transform-style:preserve-3d;border-radius:16.6% / 8%;background:linear-gradient(119deg,#333 0%,#e9e9fa 6%,#777682 9%,#20202a 17%,#fff 24%,#60606e 26%,#292930 51%,#aaa9b3 76%,#171719 92%,#aaa9ba 100%);box-shadow:0 -1px 1px #fffa,0 21px 45px #000b,0 0 0 1px #151519}
 .phone:before,.phone:after{content:"";position:absolute;inset:0;border-radius:inherit;transform:translateZ(-4px) translateX(1.2cqw);background:linear-gradient(180deg,#343338,#98989c 3%,#35343a 7%,#0f0f11 20%,#636168 47%,#222228 80%,#77767c 95%,#111);box-shadow:inset -1px 0 1px #aaa}
 .phone:after{transform:translateZ(.1px);inset:3px;border-radius:calc(16.6% - 2px) / calc(8% - 2px);background:#050506;box-shadow:0 0 0 1px #000,0 0 0 2px #ffffff40}
 .screen{position:absolute;inset:3.35cqw;border-radius:13.65cqw;overflow:hidden;transform:translateZ(1px);background:#000}
-.screen img{display:block;width:100%;height:100%}
+.screen img{display:block;width:100%;height:auto;object-fit:contain}
 .screen:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 1.5px #0009;border-radius:inherit;background:linear-gradient(130deg,#ffffff0f,transparent 32%,transparent 78%,#fff1)}
 .island{position:absolute;width:28%;height:3.8%;border-radius:50px;top:1.24%;left:36%;background:black}
 .island:after{content:"";position:absolute;right:7%;top:32%;height:36%;aspect-ratio:1;border-radius:100%;background:radial-gradient(#2a3557,#0d0c11 69%);box-shadow:0 0 1px #aaa5}
