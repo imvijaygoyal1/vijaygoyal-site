@@ -1,10 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { activate, openShowcase, scrubTo, unoccluded } from "./showcase";
 
-// A visible dialog may still be showing the opening snapshot. Wait for the
-// shared element to settle before tapping coordinates on the real controls.
+// Native dialogs are visible before their entrance animation settles.
 async function settled(page: Page) {
-  await expect(page.locator('[style*="view-transition-name: demo-object"]')).toHaveCount(0);
+  await expect(page.locator("dialog[data-moving]")).toHaveCount(0);
 }
 async function expanded(page: Page, demo: string) {
   const dialog = page.getByRole("dialog");

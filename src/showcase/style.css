@@ -527,8 +527,4 @@ html.demo-open,html.demo-open body{overflow:hidden;overscroll-behavior:none}
  #demo .deck{padding-block:7cqw}
  .demo-heading p,.demo-note{font-size:.95rem}
 }
-@media(prefers-reduced-motion:no-preference){
- ::view-transition-group(demo-object){animation-duration:.36s;animation-timing-function:cubic-bezier(.22,.75,.19,1)}
- ::view-transition-old(demo-object),::view-transition-new(demo-object){height:100%;width:100%;animation-duration:.24s}
- ::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
-}
+#demo[data-moving]::backdrop{background:transparent}

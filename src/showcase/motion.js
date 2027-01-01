@@ -283,32 +283,35 @@ window.addEventListener('pointerdown',sheen,{passive:true})
 // Keep one working copy of each demo. Moving it also preserves its inputs,
 // announcements and keyboard listeners when the visitor returns to the page.
 const root=document.documentElement, demoTop=$('.demo-top')
-let activeDemo=null, changing=false, transition
-function morph(from,to,update,animate=true){
- transition?.skipTransition()
- if(!animate||reduce.matches||!document.startViewTransition){update();return}
- from.style.viewTransitionName='demo-object'
- let applied=false
- function swap(){
-  if(applied)return
-  applied=true
-  from.style.removeProperty('view-transition-name')
-  update()
-  to.style.viewTransitionName='demo-object'
+let activeDemo=null, changing=false, flight
+// Open the native dialog synchronously in the tap handler. Animate just the
+// top layer, not an asynchronous snapshot of the entire sticky document.
+function animateDemo(rect,closing,finish){
+ flight?.cancel()
+ if(!rect||!dialog.animate||reduce.matches){finish();return}
+ const w=dialog.clientWidth,h=dialog.clientHeight
+ const x=rect.left+rect.width/2-w/2,y=rect.top+rect.height/2-h/2
+ const start=Math.max(.15, Math.min(.76,rect.width/w,rect.height/h))
+ const small={transform:'translate3d('+x+'px,'+y+'px,0) scale('+start+')',opacity:0,borderRadius:'42px'}
+ const large={transform:'translate3d(0,0,0) scale(1)',opacity:1,borderRadius:'0px'}
+ dialog.setAttribute('data-moving','')
+ let effect
+ const end=()=>{
+  if(flight!==effect)return
+  flight=null
+  dialog.removeAttribute('data-moving')
+  finish()
  }
  try{
-  const tx=transition=document.startViewTransition(swap)
-  tx.ready.catch(()=>{}) // A cancelled visual effect must not cancel the dialog.
-  // A slow snapshot should never trap the visitor behind the overlay.
-  const deadline=setTimeout(()=>tx.skipTransition(),1000)
-  tx.finished.catch(()=>{}).then(()=>{
-   clearTimeout(deadline)
-   if(transition!==tx)return
-   swap()
-   to.style.removeProperty('view-transition-name')
-   transition=null
+  effect=flight=dialog.animate(closing?[large,small]:[small,large],{
+   duration:closing?245:355,easing:closing?'cubic-bezier(.45,0,.8,.55)':'cubic-bezier(.18,.84,.24,1)'
   })
- }catch{swap();to.style.removeProperty('view-transition-name')}
+  effect.finished.then(end,end)
+ }catch{
+  flight=null
+  dialog.removeAttribute('data-moving')
+  finish()
+ }
 }
 function expandDemo(i,trigger){
  if(activeDemo||changing||typeof dialog.showModal!=='function')return
@@ -324,23 +327,23 @@ function expandDemo(i,trigger){
  $('#demo-question').textContent=i?'Which card scores more?':'Who’s sharing?'
  $('#demo-help').textContent=i?'Tap a card to see its value.':'Tap a name to add or remove someone.'
  $('.demo-note').textContent=i?'The three of spades is worth more than the ace and king combined.':'If there’s a cent left over, the first checked name from the top gets it.'
- morph(source,card,()=>{
-  activeDemo={card,source,trigger,anchor,scrolled,oldTravel}
-  card.before(anchor)
-  slot.append(card)
-  card.inert=false
-  root.classList.add('demo-open')
-  dialog.showModal()
-  dialog.scrollTop=0
-  done.focus({preventScroll:true})
-  changing=false
- })
+ const rect=source.getBoundingClientRect()
+ activeDemo={card,trigger,anchor,scrolled,oldTravel,rect}
+ card.before(anchor)
+ slot.append(card)
+ card.inert=false
+ root.classList.add('demo-open')
+ dialog.showModal()
+ dialog.scrollTop=0
+ done.focus({preventScroll:true})
+ changing=false
+ animateDemo(rect,false,()=>{})
 }
 function closeDemo(restore=true){
  if(!activeDemo||changing)return
  changing=true
- const {card,source,trigger,anchor,scrolled,oldTravel}=activeDemo
- morph(card,source,()=>{
+ const {card,trigger,anchor,scrolled,oldTravel,rect}=activeDemo
+ animateDemo(restore?rect:null,true,()=>{
   dialog.close()
   anchor.replaceWith(card)
   root.classList.remove('demo-open')
@@ -359,7 +362,7 @@ function closeDemo(restore=true){
    requestAnimationFrame(()=>{if(!activeDemo&&!dialog.open)restorePosition()})
   }
   changing=false
- },restore)
+ })
 }
 done.addEventListener('click',()=>closeDemo())
 dialog.addEventListener('cancel',event=>{event.preventDefault();closeDemo()})
