@@ -8,8 +8,8 @@
 <title>Vijay Goyal — Ideas into products</title>
 <meta name="description" content="Vijay Goyal, product manager and independent app builder. Explore xBill and The Shady Spade.">
 <link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=5">
-<script defer src="motion.js?v=5"></script>
+<link rel="stylesheet" href="style.css?v=6">
+<script defer src="motion.js?v=6"></script>
 </head>
 <body>
 <a class="skip" href="#home" data-scene="0">Skip to introduction</a>
@@ -90,7 +90,9 @@
    <div class="allocation" aria-hidden="true"><span></span><span></span><span></span></div>
    <div class="receipt-foot"><span id="receipt-status">Split between 2</span><button class="reset" type="button">Reset</button></div>
    <output class="sr" aria-live="polite" id="bill-result"></output>
-   <a class="after-demo" href="https://apps.apple.com/us/app/xbill-split-bills-expenses/id6780284715" target="_blank" rel="noopener noreferrer">View xBill on the App Store</a>
+   <div class="demo-rail">
+    <button type="button" class="expand" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg>Expand</button>
+    <a class="after-demo" href="https://apps.apple.com/us/app/xbill-split-bills-expenses/id6780284715" target="_blank" rel="noopener noreferrer" aria-label="View xBill on the App Store">App Store</a></div>
   </div>
   <div class="cut cards" role="group" aria-label="Compare the spades" inert>
    <svg width="0" height="0" class="suit-source" aria-hidden="true"><defs><symbol id="suit" viewBox="0 0 80 90"><path fill="currentColor" d="M40 1C30 19 3 33 3 53c0 19 22 27 34 11-1 11-5 17-12 22h30c-7-5-11-11-12-22 12 16 34 8 34-11C77 33 50 19 40 1Z"/></symbol></defs></svg>
@@ -100,7 +102,9 @@
     <button type="button" aria-label="Three of spades" aria-pressed="true" data-value="30" data-rank="Three"><span>3</span><svg viewBox="0 0 80 90" aria-hidden="true"><use href="#suit"/></svg><span>3</span></button>
    </div>
    <output class="hand-result" aria-live="polite"><span>Three of spades</span><b>30 points</b></output>
-   <a class="after-demo" href="https://apps.apple.com/us/app/the-shady-spade/id6760261655" target="_blank" rel="noopener noreferrer">View The Shady Spade on the App Store</a>
+   <div class="demo-rail">
+    <button type="button" class="expand" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg>Expand</button>
+    <a class="after-demo" href="https://apps.apple.com/us/app/the-shady-spade/id6760261655" target="_blank" rel="noopener noreferrer" aria-label="View The Shady Spade on the App Store">App Store</a></div>
   </div>
  </div>
  <div class="captions"><a data-scene="3" href="#split"><span>Try </span>xBill</a><a data-scene="6" href="#hand"><span>Try </span>The Shady Spade</a></div>
@@ -135,5 +139,21 @@
 <footer><a href="https://www.linkedin.com/in/vijay-goyal-a37892a/">LinkedIn</a><a href="https://github.com/imvijaygoyal1">GitHub</a><a href="#home" data-scene="0">Back to top</a></footer>
 </section>
 </main>
+<dialog id="demo" aria-labelledby="demo-name demo-question" aria-describedby="demo-help">
+ <div class="demo-shell">
+  <div class="demo-top">
+   <div class="demo-brand"><img alt="" width="36" height="36"><span id="demo-name"></span></div>
+   <button class="done" type="button" autofocus>Done</button>
+  </div>
+  <div class="demo-body">
+   <div class="demo-heading">
+    <h2 id="demo-question"></h2>
+    <p id="demo-help"></p>
+   </div>
+   <div class="demo-slot"></div>
+   <p class="demo-note"></p>
+  </div>
+ </div>
+</dialog>
 </body>
 </html>

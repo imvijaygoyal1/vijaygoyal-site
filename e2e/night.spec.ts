@@ -1,5 +1,24 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { activate, openShowcase, scrubTo, unoccluded } from "./showcase";
+
+// A visible dialog may still be showing the opening snapshot. Wait for the
+// shared element to settle before tapping coordinates on the real controls.
+async function settled(page: Page) {
+  await expect(page.locator('[style*="view-transition-name: demo-object"]')).toHaveCount(0);
+}
+async function expanded(page: Page, demo: string) {
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator(demo)).toBeVisible();
+  await settled(page);
+  await unoccluded(dialog.getByRole("button", { name: "Done" }));
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBeTruthy();
+}
+async function dismiss(page: Page) {
+  await activate(page.getByRole("button",{name:"Done"}));
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await settled(page);
+}
 
 for (const [width, height] of [[1440, 900], [1920, 1080], [820, 1180]] as const) {
   test(`the opening shows the headline before the devices, ${width}x${height}`, async ({ page }) => {
@@ -41,7 +60,7 @@ test("jumps into the handover, refits on resize and keeps the phone aspect ratio
 test("split a bill, include all three, clear, and reset without losing a cent", async ({ page }) => {
   await openShowcase(page);
   await activate(page.getByRole("link", {name:"Split a bill"}));
-  await expect(page).toHaveURL(/#split$/);
+  await expanded(page, ".receipt");
   const people = page.locator(".people button");
   const amounts = page.locator(".people b");
   await expect(amounts).toHaveText(["$1.15","$1.14","$0.00"]);
@@ -55,13 +74,14 @@ test("split a bill, include all three, clear, and reset without losing a cent", 
   await expect(page.locator("#receipt-status")).toHaveText("$2.29 unassigned");
   await activate(page.getByRole("button", { name: "Reset", exact:true }));
   await expect(amounts).toHaveText(["$1.15","$1.14","$0.00"]);
+  await dismiss(page);
   await expect(page.locator(".receipt .after-demo")).toHaveAttribute("href",/apps\.apple\.com\/.*id6780284715$/);
 });
 
 test("compare the ace, king and three and verify the selected card and App Store link", async ({ page }) => {
   await openShowcase(page);
   await activate(page.getByRole("link", {name:"Compare cards",exact:true}));
-  await expect(page).toHaveURL(/#hand$/);
+  await expanded(page, ".cards");
   for (const rank of ["Ace", "King", "Three"]) {
     const card = page.getByRole("button", {name:rank + " of spades",exact:true});
     await activate(card);
@@ -70,6 +90,7 @@ test("compare the ace, king and three and verify the selected card and App Store
     await expect(page.locator(".hand-result b")).toHaveText(rank === "Three" ? "30 points" : "10 points");
     await expect(page.locator(".hand-result span")).toHaveText(rank + " of spades");
   }
+  await dismiss(page);
   await expect(page.locator(".cards .after-demo")).toHaveAttribute("href",/apps\.apple\.com\/.*id6760261655$/);
 });
 
@@ -86,8 +107,10 @@ for (const [index, id] of [[0,"split"],[1,"hand"]] as const) {
         await expect(page.locator(".cursor-tag")).toHaveClass(/show/);
       }
       await activate(target);
-      await expect(page.locator("#"+id)).toHaveCSS("opacity","1");
+      await expanded(page, index===0?".receipt":".cards");
       await expect(page.locator(".cut:not([inert])")).toHaveCount(1);
+      await dismiss(page);
+      await expect(page.locator(".closing")).toHaveCSS("opacity","1");
     }
   });
 }
@@ -110,3 +133,37 @@ for (const [width,height] of [[320,568],[402,681],[390,844]] as const) {
     }
   });
 }
+
+for(const [hash, selector, beat] of [["#split",".receipt",3],["#hand",".cards",6]] as const){
+  test("direct link, full-screen interaction and return to "+hash, async ({page})=>{
+    await openShowcase(page,hash);
+    const inline=page.locator(".focus "+selector);
+    await expect(page).toHaveURL(new RegExp(hash+"$"));
+    await expect(inline).toHaveCSS("opacity","1");
+    await expect(page.locator(".meter button[aria-current=step]")).toHaveAttribute("data-scene",String(beat));
+    const start=await page.evaluate(()=>scrollY);
+    const expand=inline.locator(".expand");
+    await activate(expand);
+    await expanded(page,selector);
+    const choice=page.locator(beat===3?".people button:last-child":".deck button:first-child");
+    await activate(choice);
+    await expect(choice).toHaveAttribute("aria-pressed","true");
+    await dismiss(page);
+    await expect(expand).toBeFocused();
+    await expect(inline).toHaveCSS("opacity","1");
+    await expect(choice).toHaveAttribute("aria-pressed","true");
+    expect(Math.abs(await page.evaluate(()=>scrollY)-start)).toBeLessThan(2);
+  });
+}
+
+test("progress follows the scroll position in both directions",async ({page})=>{
+  await openShowcase(page);
+  const fill=(i:number)=>page.locator(".meter button").nth(i).evaluate(el=>
+    new DOMMatrixReadOnly(getComputedStyle(el,"::after").transform).a
+  );
+  for(const beat of [3,6,2]){
+    await scrubTo(page,beat);
+    await expect.poll(()=>fill(beat)).toBeGreaterThan(.98);
+    await expect.poll(()=>fill(beat+1)).toBeLessThan(.02);
+  }
+});
