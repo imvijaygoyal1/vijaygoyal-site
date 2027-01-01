@@ -202,7 +202,24 @@ window.addEventListener('resize',()=>{if(stage.clientWidth!==W||stage.clientHeig
 reduce.addEventListener('change',measure)
 document.documentElement.classList.add("motion-ready")
 measure()
-document.fonts.ready.then(()=>{measure();if(location.hash)locate()})
+// WebKit can apply its initial fragment scroll after scripts and fonts are
+// ready. Let that layout finish before positioning the sticky scene. Never
+// undo an interaction that happened during loading.
+const initialHash=location.hash
+let interacted=false
+const trackInput=()=>{interacted=true}
+const inputs=['pointerdown','wheel','keydown','touchstart']
+inputs.forEach(type=>window.addEventListener(type,trackInput,{passive:true}))
+const loaded=document.readyState==='complete'?Promise.resolve():new Promise(resolve=>window.addEventListener('load',resolve,{once:true}))
+Promise.all([document.fonts.ready,loaded]).then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+ inputs.forEach(type=>window.removeEventListener(type,trackInput))
+ measure()
+ if(initialHash&&!interacted&&!dialog.open&&location.hash===initialHash){
+  locate()
+  render()
+ }
+ root.classList.add('showcase-ready')
+})))
 
 // The first selected names in visual order take any leftover cents.
 const guests=$$('.people button'), shares=$$('.allocation span')
@@ -281,6 +298,7 @@ function morph(from,to,update,animate=true){
  }
  try{
   const tx=transition=document.startViewTransition(swap)
+  tx.ready.catch(()=>{}) // A cancelled visual effect must not cancel the dialog.
   tx.finished.catch(()=>{}).then(()=>{
    if(transition!==tx)return
    swap()
