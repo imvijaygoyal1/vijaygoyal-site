@@ -239,7 +239,7 @@ function refreshSplit(){
   summary.push(el.querySelector('span').textContent+' '+val)
   shares[i].style.width=(100*amounts[i]/229)+'%'
  })
- $('#split .value').textContent=['Who’s in?','One person.','Two people.','Three people.'][n]
+ $('#split-copy .value').textContent=['Who’s in?','One person.','Two people.','Three people.'][n]
  $('#receipt-status').textContent=n? n===1?'1 person · $2.29':n+' people · $2.29':'$2.29 unassigned'
  $('#bill-result').textContent=n?summary.join(', '):'Select a person to assign the $2.29.'
 }
@@ -257,7 +257,7 @@ deck.forEach(el=>{
  el.addEventListener('click',()=>{
   deck.forEach(b=>b.setAttribute('aria-pressed',String(el===b)))
   const pts=el.dataset.value+' points'
-  $('#hand .value').textContent=pts+'.'
+  $('#hand-copy .value').textContent=pts+'.'
   $('.hand-result span').textContent=el.dataset.rank+' of spades'
   $('.hand-result b').textContent=pts
  })
@@ -299,7 +299,10 @@ function morph(from,to,update,animate=true){
  try{
   const tx=transition=document.startViewTransition(swap)
   tx.ready.catch(()=>{}) // A cancelled visual effect must not cancel the dialog.
+  // A slow snapshot should never trap the visitor behind the overlay.
+  const deadline=setTimeout(()=>tx.skipTransition(),1000)
   tx.finished.catch(()=>{}).then(()=>{
+   clearTimeout(deadline)
    if(transition!==tx)return
    swap()
    to.style.removeProperty('view-transition-name')
@@ -345,9 +348,15 @@ function closeDemo(restore=true){
   measure()
   if(restore){
    const top=scrolled<=oldTravel ? scrolled*travel/oldTravel : travel+scrolled-oldTravel
-   scrollTo({top,behavior:'instant'})
-   render()
    trigger.focus({preventScroll:true})
+   const restorePosition=()=>{
+    scrollTo({top,behavior:'instant'})
+    render()
+   }
+   restorePosition()
+   // A closing native dialog can restore focus after the layout flush.
+   // Reconcile once on the next paint, not after the visitor has scrolled.
+   requestAnimationFrame(()=>{if(!activeDemo&&!dialog.open)restorePosition()})
   }
   changing=false
  },restore)

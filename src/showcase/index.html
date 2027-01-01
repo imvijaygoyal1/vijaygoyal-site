@@ -19,6 +19,9 @@
 </header>
 <main id="main-content">
 <div id="home" tabindex="-1">
+<!-- Fragment targets stay on the actual scroll track, outside the moving layer. -->
+<span id="split" class="scene-anchor" aria-hidden="true"></span>
+<span id="hand" class="scene-anchor" aria-hidden="true"></span>
 <div class="stage">
  <div class="backdrop" aria-hidden="true">
   <div class="studio">
@@ -54,12 +57,12 @@
   <p>Bid, pick a partner and play with friends online, over Bluetooth or against the computer.</p>
   <a class="demo-link" data-scene="6" href="#hand">Try the cards</a><a class="store" href="https://apps.apple.com/app/id6760261655" aria-label="View The Shady Spade on the App Store">App Store</a>
  </article>
- <div class="detail-copy" id="split">
+ <div class="detail-copy" id="split-copy">
   <div class="badge"><img alt="" src="xbill-icon.webp">xBill</div>
   <h2>One item.<br><span class="value">Two people.</span></h2>
   <p>Tap a name to add or remove someone from the split.</p>
  </div>
- <div class="detail-copy" id="hand">
+ <div class="detail-copy" id="hand-copy">
   <div class="badge"><img alt="" src="spade-icon.webp">The Shady Spade</div>
   <h2>One card.<br><span class="value">30 points.</span></h2>
   <p>Tap a card to compare its value. The three is worth more than the ace and king combined.</p>

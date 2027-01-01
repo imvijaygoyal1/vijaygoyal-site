@@ -171,7 +171,9 @@ h1{letter-spacing:-.061em}
  .light{width:146vw;height:172vw}
 }
 /* Opening: save the device reveal for the second beat. */
-#home{height:615svh}
+#home{height:615svh;position:relative;overflow-anchor:none}
+.scene-anchor{position:absolute;left:0;top:calc(3 * var(--step, 0px) + var(--nav));width:1px;height:1px;pointer-events:none}
+#hand.scene-anchor{top:calc(6 * var(--step, 0px) + var(--nav))}
 .intro{display:flex;flex-direction:column;padding-bottom:max(5.4svh,env(safe-area-inset-bottom))}
 .intro h1{margin-block:auto;font-size:min(11.7vw,18svh,198px);padding-block:5svh 7svh}
 .selected{padding-top:4svh}
@@ -250,8 +252,8 @@ nav a:last-child:hover{background:white;color:black}
 .product .store{color:#f7f7fa;background:#ffffff0d;box-shadow:inset 0 0 0 1px #fff4;margin-left:.65em}
 .demo-link:hover,.product .store:hover{transform:translateY(-2px)}
 .demo-link:active,.product .store:active{transform:scale(.97)}
-#split .value{color:var(--v)}
-#hand .value{color:var(--j)}
+#split-copy .value{color:var(--v)}
+#hand-copy .value{color:var(--j)}
 .cut{aspect-ratio:auto;container-type:inline-size;overflow:visible;text-align:left;user-select:none;touch-action:manipulation}
 .cut button{font:inherit;letter-spacing:inherit;cursor:pointer;color:inherit;border:0;background:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .cut button:focus-visible{outline-offset:2px;outline:3px solid #7d65ff}
