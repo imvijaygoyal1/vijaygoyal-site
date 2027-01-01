@@ -1,0 +1,14 @@
+.record{width:100%;margin-top:1.2rem;padding-top:1.2rem;border-top:1px solid #fff2;font-size:1rem;line-height:1.5;letter-spacing:-.017em}
+.record ul{margin:0 0 .8rem;list-style:none;padding:0;color:#cbcad3}
+.record summary{font-weight:570;cursor:pointer;padding:.7em 0}
+.record ol{list-style:none;padding:0}
+.record ol li{display:grid;grid-template-columns:3.3rem 1fr;gap:.65rem;color:#d0cfd6;padding:.65rem 0;border-top:1px solid #fff2}
+.release-version{color:var(--pop);font-weight:560}
+.record .action,.privacy{font-size:.97rem;display:inline-flex;align-items:center;min-height:44px}
+.privacy{margin-top:1rem;color:#bdbbc3;text-decoration:underline;text-underline-offset:.27em}
+#toolkit{display:grid;grid-template-columns:1fr 1.4fr;gap:2rem}
+.toolkit{margin:0}
+.toolkit div{display:grid;grid-template-columns:1fr 3fr;gap:1rem;font-size:clamp(1rem,1.46vw,1.6rem);letter-spacing:-.025em;line-height:1.46;padding:1.2em 0;border-bottom:1px solid #fff2}
+.toolkit dt{font-weight:630}
+.toolkit dd{margin:0;color:#ceccd4}
+@media(max-width:800px){#toolkit{display:block}.toolkit{margin-top:1.4rem}}
