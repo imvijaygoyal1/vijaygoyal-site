@@ -1,219 +1,112 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { activate, openShowcase, scrubTo, unoccluded } from "./showcase";
 
-for (const size of [
-  { width: 1440, height: 900 },
-  { width: 1920, height: 1080 },
-  { width: 820, height: 1180 },
-]) {
-  test(`the first painted frame already shows the scripted pose, at ${size.width}x${size.height}`, async ({ browser }) => {
-    // On a tall screen the scene is inside the first viewport at load. If the
-    // first frame paints the CSS resting pose and the script then hides the
-    // products (p = 0), the visitor sees them flash. A rAF callback runs
-    // before its frame paints, so the first one after the scene exists
-    // reads exactly what that frame will show.
-    const context = await browser.newContext({ viewport: size });
-    const page = await context.newPage();
-    await page.addInitScript(() => {
-      const look = () => {
-        const icon = document.querySelector<HTMLElement>('[data-icon="xbill"]');
-        if (!icon) return requestAnimationFrame(look);
-        (window as unknown as { firstPaint: number }).firstPaint = Number(getComputedStyle(icon).opacity);
-      };
-      requestAnimationFrame(look);
-    });
-    await page.goto("/");
-    await expect(page.locator("[data-night]")).toHaveAttribute("data-progress", /.+/);
-    // The recorder runs in a rAF callback, which can land just after the
-    // attribute appears: wait for it rather than reading a value not yet set.
-    await page.waitForFunction(() => typeof (window as unknown as { firstPaint?: number }).firstPaint === "number");
-    const first = await page.evaluate(() => (window as unknown as { firstPaint: number }).firstPaint);
-    const settled = await page.locator('[data-icon="xbill"]').evaluate((el) => Number(getComputedStyle(el).opacity));
-    expect(first, "first painted frame").toBeCloseTo(settled, 2);
-    await context.close();
+for (const [width, height] of [[1440, 900], [1920, 1080], [820, 1180]] as const) {
+  test(`the opening shows the headline before the devices, ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({width, height});
+    await openShowcase(page);
+    await expect(page.locator("#opening h1")).toBeInViewport({ratio: 0.99});
+    await expect(page.locator(".phone:visible, .icons a:visible")).toHaveCount(0);
+    await unoccluded(page.getByRole("link", { name: "Split a bill" }));
+    await unoccluded(page.getByRole("link", { name: "Compare cards" }));
   });
 }
 
-/** Scrolls so the scene is at progress `p` (0..1) of its pinned passage. */
-async function scrubTo(page: Page, p: number) {
-  await page.locator("[data-night]").evaluate((el, f) => {
-    const box = el.getBoundingClientRect();
-    window.scrollBy(0, box.top + (box.height - window.innerHeight) * f);
-  }, p);
-  // A missing attribute reads as null, and Number(null) is 0: without the
-  // guard, "at progress 0" passed before the scene had drawn anything.
-  await expect
-    .poll(async () => {
-      const v = await page.locator("[data-night]").getAttribute("data-progress");
-      return v === null ? Number.NaN : Number(v);
-    })
-    .toBeCloseTo(p, 1);
-}
-
-/** A cheap fingerprint of what the canvas shows, and how much of it is lit. */
-async function canvasState(page: Page) {
-  return page.locator("[data-bed]").evaluate((c: HTMLCanvasElement) => {
-    const { data } = c.getContext("2d")!.getImageData(0, 0, c.width, c.height);
-    let lit = 0;
-    let sum = 0;
-    for (let i = 3; i < data.length; i += 4 * 16) {
-      if (data[i]! > 24) lit++;
-      sum = (sum + data[i - 3]! * 3 + data[i - 2]! * 5 + data[i - 1]! * 7 + data[i]!) % 1_000_000_007;
-    }
-    return { lit: lit / (data.length / (4 * 16)), sum };
-  });
-}
-
-test.describe("the night scene", () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto("/");
-  });
-
-  test("draws a flower, not a blank canvas", async ({ page }) => {
-    await scrubTo(page, 0.1);
-    const { lit } = await canvasState(page);
-    expect(lit).toBeGreaterThan(0.05);
-  });
-
-  test("keeps moving when nobody scrolls", async ({ page }) => {
-    await scrubTo(page, 0.1);
-    const a = await canvasState(page);
-    await page.waitForTimeout(600);
-    const b = await canvasState(page);
-    expect(b.sum).not.toBe(a.sum);
-  });
-
-  test("flies both products in, reads xBill, hands over, reads the Shady Spade", async ({ page }) => {
-    const opacity = (sel: string) =>
-      page.locator(sel).evaluate((el) => Number(getComputedStyle(el).opacity));
-
-    await scrubTo(page, 0);
-    expect(await opacity('[data-device="xbill"]')).toBeLessThan(0.05);
-
-    await scrubTo(page, 0.19);
-    expect(await opacity('[data-device="xbill"]')).toBeGreaterThan(0.95);
-
-    await scrubTo(page, 0.42);
-    await expect(page.locator("[data-night-beat]")).toHaveText("02 — xBill, read through");
-    await expect.poll(() => opacity('[data-device="xbill"] [data-frame]')).toBeGreaterThan(0.9);
-    const xCaption = await page.locator("[data-night-caption]").textContent();
-    expect(xCaption?.length).toBeGreaterThan(2);
-
-    await scrubTo(page, 0.74);
-    await expect(page.locator("[data-night-beat]")).toHaveText("03 — The Shady Spade, read through");
-    await expect.poll(() => opacity('[data-device="spade"] [data-frame]')).toBeGreaterThan(0.9);
-    expect(await opacity('[data-device="xbill"] [data-frame]')).toBe(0);
-    expect(await page.locator("[data-night-caption]").textContent()).not.toBe(xCaption);
-
-    await scrubTo(page, 1);
-    await expect(page.locator("[data-night-beat]")).toHaveText("04 — Both, shipped");
-  });
-
-  test("jumps straight into the middle and lands on the right frame", async ({ page }) => {
-    // No intermediate scroll: one jump, the way an anchor or a restored
-    // position arrives.
-    await page.locator("[data-night]").evaluate((el) => {
-      const box = el.getBoundingClientRect();
-      window.scrollTo(0, window.scrollY + box.top + (box.height - window.innerHeight) * 0.74);
-    });
-    await expect(page.locator("[data-night-beat]")).toHaveText("03 — The Shady Spade, read through");
-  });
-
-  test("refits the canvas on resize", async ({ page }) => {
-    await scrubTo(page, 0.1);
-    await page.setViewportSize({ width: 700, height: 500 });
-    await expect
-      .poll(() =>
-        page.locator("[data-bed]").evaluate((c: HTMLCanvasElement) => {
-          const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
-          return Math.abs(c.width - Math.round(c.getBoundingClientRect().width * dpr));
-        }),
-      )
-      .toBeLessThanOrEqual(1);
-  });
-
-  test("stops drawing when the scene is off screen", async ({ page }) => {
-    await scrubTo(page, 0.5);
-    await expect(page.locator("[data-night]")).toHaveAttribute("data-running", "true");
-    await page.locator("#contact").scrollIntoViewIfNeeded();
-    await expect(page.locator("[data-night]")).toHaveAttribute("data-running", "false");
-  });
-
-  test("the resting pose in CSS is the pose the script draws at rest", async ({ page, browser }) => {
-    // Two literals that must agree: styles.css and choreograph(REST). Reduced
-    // motion draws REST with script; with the driver stopped, the CSS shows.
-    const pose = async (p: Page) =>
-      p.locator('[data-device="xbill"]').evaluate((el) => el.getBoundingClientRect().left);
-
-    const reduced = await browser.newContext({ reducedMotion: "reduce", viewport: page.viewportSize()! });
-    const withScript = await reduced.newPage();
-    await withScript.goto("/");
-    await expect(withScript.locator("[data-night]")).toHaveAttribute("data-running", "false");
-    const drawn = await pose(withScript);
-
-    const bare = await browser.newContext({ reducedMotion: "reduce", viewport: page.viewportSize()! });
-    const css = await bare.newPage();
-    await css.addInitScript(() => {
-      // Keep scripting on (so the pinned layout applies) but stop the driver.
-      Object.defineProperty(HTMLCanvasElement.prototype, "getContext", { value: () => null });
-    });
-    await css.goto("/");
-    const styled = await pose(css);
-
-    expect(Math.abs(drawn - styled)).toBeLessThan(2);
-    await reduced.close();
-    await bare.close();
-  });
+test("native scroll reveals the icons, phones, demos and final pair in both directions", async ({ page }) => {
+  await openShowcase(page);
+  const beats = [".intro h1", ".overview", "#xbill", ".receipt", ".phone", "#spade", ".cards", ".closing"];
+  for (const n of [1,2,3,4,5,6,7,6,5,4,3,2,1,0]) {
+    await scrubTo(page,n);
+    await expect(page.locator(beats[n]!).first()).toBeInViewport();
+    await expect(page.locator(n === 0 ? ".first" : beats[n]!).first()).toHaveCSS("opacity","1");
+    if (n === 1) await expect(page.locator(".icons a:visible")).toHaveCount(2);
+    if (n === 4 || n === 7) await expect(page.locator(".phone:visible")).toHaveCount(2);
+  }
 });
 
-test("nothing overlaps on the owner's phone", async ({ page }, info) => {
-  test.skip(info.project.name !== "iphone", "iPhone 17 Pro only");
-  await page.goto("/");
-  const box = (sel: string) =>
-    page.locator(sel).evaluate((el, s) => {
-      const r = el.getBoundingClientRect();
-      return { s, l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height };
-    }, sel);
-  // The icon being read must actually have flown to the top left, under the
-  // beat label: picking "whichever icon is near the top" also matched the
-  // icons at home, so a scene whose icons never flew passed.
-  for (const [p, key] of [[0.42, "xbill"], [0.74, "spade"]] as const) {
-    await scrubTo(page, p);
-    await page.waitForTimeout(600); // the icon's flight
-    const beat = await box("[data-night-beat]");
-    const caption = await box("[data-night-caption]");
-    const focused = await box(`[data-icon="${key}"]`);
-    const vw = await page.evaluate(() => window.innerWidth);
-    expect(focused.l, `${key} icon flew left at ${p}`).toBeLessThan(vw * 0.25);
-    expect(focused.t, `${key} icon sits under the beat label at ${p}`).toBeGreaterThanOrEqual(beat.b);
-    expect(focused.h, "icon is square, not a sliver").toBeCloseTo(focused.w, 0);
-    for (const [a, b] of [[beat, caption], [beat, focused], [caption, focused]] as const) {
-      const overlap = a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
-      expect(overlap, `${a.s} overlaps ${b.s} at ${p}`).toBe(false);
+test("jumps into the handover, refits on resize and keeps the phone aspect ratios", async ({ page }) => {
+  await openShowcase(page, "#handover");
+  for (const size of [{width: 402,height:681}, {width:1440,height:900}]) {
+    await page.setViewportSize(size);
+    await scrubTo(page, 4);
+    for (const screen of await page.locator(".phone .screen img").all()) {
+      await expect(screen).toBeInViewport();
+      await expect.poll(() => screen.evaluate((img: HTMLImageElement) =>
+        Math.abs(img.clientHeight - img.clientWidth * img.naturalHeight / img.naturalWidth)
+      )).toBeLessThan(2);
     }
   }
 });
 
-test("the caption stays readable over the white capture it is reading", async ({ page }) => {
-  // The caption can sit on the capture, and on an iPhone over its unveiled,
-  // white spotlight. Its own plate must carry the contrast: composite the
-  // plate over pure white — the worst pixel under it — and measure the text.
-  await page.goto("/");
-  const lum = (r: number, g: number, b: number) => {
-    const f = (c: number) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
-  };
-  for (const p of [0.42, 0.74]) {
-    await scrubTo(page, p);
-    const { text, plate } = await page.locator("[data-night-caption]").evaluate((el) => {
-      const nums = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number);
-      const s = getComputedStyle(el);
-      return { text: nums(s.color), plate: nums(s.backgroundColor) };
-    });
-    const a = plate[3] ?? (plate.length === 3 ? 1 : 0);
-    const over = [0, 1, 2].map((i) => (plate[i] ?? 0) * a + 255 * (1 - a));
-    const lt = lum(text[0]!, text[1]!, text[2]!);
-    const lb = lum(over[0]!, over[1]!, over[2]!);
-    const ratio = (Math.max(lt, lb) + 0.05) / (Math.min(lt, lb) + 0.05);
-    expect(ratio, `caption contrast at ${p}, plate alpha ${a}`).toBeGreaterThanOrEqual(4.5);
-  }
+test("split a bill, include all three, clear, and reset without losing a cent", async ({ page }) => {
+  await openShowcase(page);
+  await activate(page.getByRole("link", {name:"Split a bill"}));
+  await expect(page).toHaveURL(/#split$/);
+  const people = page.locator(".people button");
+  const amounts = page.locator(".people b");
+  await expect(amounts).toHaveText(["$1.15","$1.14","$0.00"]);
+  await activate(people.nth(2));
+  await expect(amounts).toHaveText(["$0.77","$0.76","$0.76"]);
+  await activate(people.nth(1));
+  await expect(amounts).toHaveText(["$1.15","$0.00","$1.14"]);
+  await activate(people.first());
+  await expect(amounts).toHaveText(["$0.00","$0.00","$2.29"]);
+  await activate(people.last());
+  await expect(page.locator("#receipt-status")).toHaveText("$2.29 unassigned");
+  await activate(page.getByRole("button", { name: "Reset", exact:true }));
+  await expect(amounts).toHaveText(["$1.15","$1.14","$0.00"]);
+  await expect(page.locator(".receipt .after-demo")).toHaveAttribute("href",/apps\.apple\.com\/.*id6780284715$/);
 });
+
+test("compare the ace, king and three and verify the selected card and App Store link", async ({ page }) => {
+  await openShowcase(page);
+  await activate(page.getByRole("link", {name:"Compare cards",exact:true}));
+  await expect(page).toHaveURL(/#hand$/);
+  for (const rank of ["Ace", "King", "Three"]) {
+    const card = page.getByRole("button", {name:rank + " of spades",exact:true});
+    await activate(card);
+    await expect(card).toHaveAttribute("aria-pressed","true");
+    await expect(page.locator(".deck [aria-pressed=true]")).toHaveCount(1);
+    await expect(page.locator(".hand-result b")).toHaveText(rank === "Three" ? "30 points" : "10 points");
+    await expect(page.locator(".hand-result span")).toHaveText(rank + " of spades");
+  }
+  await expect(page.locator(".cards .after-demo")).toHaveAttribute("href",/apps\.apple\.com\/.*id6760261655$/);
+});
+
+for (const [index, id] of [[0,"split"],[1,"hand"]] as const) {
+  test(`final phone and caption both open #${id}`, async ({page}) => {
+    await openShowcase(page,"#selected");
+    for (const selector of [".devices .phone",".captions a"]) {
+      await scrubTo(page,7);
+      const target = page.locator(selector).nth(index);
+      await expect(target).toHaveAttribute("href","#"+id);
+      if (selector.includes("phone") && await page.evaluate(()=>matchMedia("(hover:hover) and (pointer:fine)").matches)) {
+        const box = (await target.boundingBox())!;
+        await page.mouse.move(box.x + box.width/2,box.y+box.height/2);
+        await expect(page.locator(".cursor-tag")).toHaveClass(/show/);
+      }
+      await activate(target);
+      await expect(page.locator("#"+id)).toHaveCSS("opacity","1");
+      await expect(page.locator(".cut:not([inert])")).toHaveCount(1);
+    }
+  });
+}
+
+for (const [width,height] of [[320,568],[402,681],[390,844]] as const) {
+  test(`controls stay visible and separate at ${width}x${height}`, async ({page})=>{
+    await page.setViewportSize({width,height});
+    await openShowcase(page);
+    for (const beat of [2,3,5,6,7]) {
+      await scrubTo(page,beat);
+      const selectors = beat===7 ? ".captions a" : beat===2 || beat===5 ? ".product:visible a" : ".cut:visible button, .cut:visible .after-demo";
+      const controls=page.locator(selectors);
+      expect(await controls.count()).toBeGreaterThanOrEqual(2);
+      for(const control of await controls.all()) await unoccluded(control);
+      if (beat===2 || beat===5) {
+        const link = (await controls.first().boundingBox())!;
+        const phone = (await page.locator(".phone:visible").boundingBox())!;
+        expect(link.y+link.height).toBeLessThan(phone.y);
+      }
+    }
+  });
+}

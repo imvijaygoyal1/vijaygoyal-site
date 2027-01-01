@@ -49,31 +49,25 @@ for (const path of ["/", "/index.html", "/no-such-page"]) {
 test("with the app script blocked, the safety net still shows the headline and the products", async ({ page }) => {
   await page.route(/\/assets\/index-[^/]+\.js$/, (r) => r.abort());
   await page.goto("/");
-  // Hidden first, by CSS alone (the script never ran)...
-  expect(await page.locator("#opening h1 .word").first().evaluate((e) => getComputedStyle(e).opacity)).toBe("0");
-  // ...then shown by the safety net.
-  await expect
-    .poll(() => page.locator("#opening h1 .word").evaluateAll((els) => els.every((e) => Number(getComputedStyle(e).opacity) === 1)), { timeout: 2500 })
-    .toBe(true);
-  await page.locator("[data-night]").scrollIntoViewIfNeeded();
-  await expect
-    .poll(() => page.locator("[data-device]").evaluateAll((els) => els.every((e) => Number(getComputedStyle(e).opacity) === 1)), { timeout: 2500 })
-    .toBe(true);
+  await expect(page.locator("html")).not.toHaveClass(/motion-ready/);
+  await expect(page.locator("#opening h1")).toBeVisible();
+  await expect(page.locator(".product .store:visible")).toHaveCount(2);
+  await expect(page.locator(".demo-link:visible")).toHaveCount(0);
 });
 
-test("the headline starts hidden in the HTML and anime.js reveals it", async ({ page }) => {
+test("the headline and body copy are readable immediately, before motion starts", async ({ page }) => {
   await page.addInitScript(() => {
-    const look = () => {
-      const w = document.querySelector<HTMLElement>("#opening h1 .word");
-      if (!w) return requestAnimationFrame(look);
-      (window as unknown as { firstWord: string }).firstWord = getComputedStyle(w).opacity;
+    const check = () => {
+      const line = document.querySelector("#opening h1 .first");
+      const body = document.querySelector(".details");
+      if (!line || !body) return requestAnimationFrame(check);
+      (window as unknown as {firstFrame:string[]}).firstFrame = [line,body].map(el=>getComputedStyle(el).opacity);
     };
-    requestAnimationFrame(look);
+    requestAnimationFrame(check);
   });
   await page.goto("/");
-  await page.waitForFunction(() => typeof (window as unknown as { firstWord?: string }).firstWord === "string");
-  expect(await page.evaluate(() => (window as unknown as { firstWord: string }).firstWord)).toBe("0");
-  await expect(page.locator("#opening h1")).toHaveAttribute("data-driven", "");
+  await expect.poll(()=>page.evaluate(()=>(window as unknown as {firstFrame?:string[]}).firstFrame)).toEqual(["1","1"]);
+  await expect(page.locator("html")).toHaveClass(/motion-ready/);
 });
 
 test("hydrates the page it was sent, whatever the address says", async ({ page }) => {
@@ -94,28 +88,4 @@ test("a malformed address is answered, not fatal to the server", async ({ reques
   const bad = await request.get("/%E0");
   expect(bad.status()).toBe(400);
   expect((await request.get("/")).status()).toBe(200);
-});
-
-test("the opening rows are visible from the first paint: they slide, they do not fade", async ({ page }) => {
-  // The "Shipped" row is the LCP element. A fade from opacity 0 kept it from
-  // counting until ~2.3 s after its HTML arrived (live LH 0.95, 2026-10-01).
-  await page.addInitScript(() => {
-    const look = () => {
-      const row = document.querySelector<HTMLElement>("#opening .row");
-      if (!row) return requestAnimationFrame(look);
-      (window as unknown as { firstRow: string }).firstRow = getComputedStyle(row).opacity;
-    };
-    requestAnimationFrame(look);
-  });
-  await page.goto("/");
-  await page.waitForFunction(() => typeof (window as unknown as { firstRow?: string }).firstRow === "string");
-  expect(await page.evaluate(() => (window as unknown as { firstRow: string }).firstRow)).toBe("1");
-  // Still motion: each row runs a rise animation that moves it.
-  const moves = await page.locator("#opening .row").evaluateAll((rows) =>
-    rows.every((r) => r.getAnimations().some((a) => {
-      const k = (a.effect as KeyframeEffect).getKeyframes();
-      return k.some((f) => typeof f.transform === "string" && f.transform !== "none");
-    })),
-  );
-  expect(moves).toBe(true);
 });
