@@ -146,7 +146,7 @@ footer a:last-child{margin-left:auto}
  .meter{bottom:0}
  .steps{grid-template-columns:1fr 1fr;gap:2rem}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 .stage{overflow:clip}
 .screen{z-index:3}
 .phone:after{z-index:1}
